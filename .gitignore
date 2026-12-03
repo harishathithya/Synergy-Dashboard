@@ -1,0 +1,41 @@
+# Environment variables and private secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+.secrets
+credentials*.json
+
+# Python virtual environments
+venv/
+.venv/
+env/
+ENV/
+
+# Python cache and build artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+
+# Local runtime databases, uploads, and backups
+synergy.db
+*.db
+*.sqlite
+*.sqlite3
+uploads/
+backups/
+*.bak
+
+# Temporary, log, and OS/IDE files
+*.tmp
+*.log
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db

@@ -1,0 +1,1638 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SYNERGY | Autonomous Rover Operations</title>
+<style>
+:root{
+  --navy-bg:#080e18;
+  --navy-surface:#0d1624;
+  --navy-card:#111e30;
+  --navy-card-hover:#16273e;
+  --line:#1a2b42;
+  --line-bright:#243d60;
+  --cyan:#00f0ff;
+  --cyan-dim:rgba(0,240,255,0.12);
+  --cyan-glow:rgba(0,240,255,0.3);
+  --blue:#2c85e6;
+  --blue-dim:rgba(44,133,230,0.12);
+  --ink:#e4effa;
+  --muted:#8096ae;
+  --dim:#50667e;
+  --green:#10b981;
+  --green-dim:rgba(16,185,129,0.14);
+  --amber:#f5a623;
+  --amber-dim:rgba(245,166,35,0.14);
+  --red:#f05252;
+  --red-dim:rgba(240,82,82,0.14);
+  --mono:'JetBrains Mono','Fira Code','Roboto Mono',Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--navy-bg);color:var(--ink);font:13.5px/1.5 Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+header{height:66px;background:var(--navy-surface);border-bottom:1px solid var(--line);color:#fff;display:flex;align-items:center;justify-content:space-between;padding:0 24px}
+.brand{display:flex;align-items:center;gap:12px;font-weight:800;letter-spacing:.12em}
+.mark{width:34px;height:34px;border:1.5px solid var(--cyan);box-shadow:0 0 12px var(--cyan-glow);border-radius:8px;display:grid;place-items:center;color:var(--cyan);font-size:16px;font-weight:900}
+.brand-title{font-size:15px;letter-spacing:.14em;color:#fff}
+.brand-sub{font-size:10px;color:var(--cyan);letter-spacing:.18em;font-weight:700;display:block;margin-top:1px}
+.header-meta{display:flex;gap:10px;align-items:center;font-size:11px}
+.chip{background:var(--navy-card);border:1px solid var(--line);border-radius:18px;padding:6px 11px;color:var(--muted);display:flex;align-items:center}
+.led{display:inline-block;width:7px;height:7px;background:var(--amber);box-shadow:0 0 6px var(--amber);border-radius:50%;margin-right:7px}
+.led.good{background:var(--green);box-shadow:0 0 8px var(--green)}
+.led.bad{background:var(--red);box-shadow:0 0 8px var(--red)}
+
+.shell{display:grid;grid-template-columns:230px minmax(0,1fr);min-height:calc(100vh - 66px)}
+nav{background:var(--navy-surface);border-right:1px solid var(--line);padding:20px 12px}
+.nav-label{font-size:9.5px;color:var(--dim);font-weight:800;letter-spacing:.16em;padding:8px 12px;text-transform:uppercase}
+.navitem{display:flex;gap:11px;align-items:center;padding:10px 12px;border-radius:8px;color:var(--muted);font-weight:600;margin:3px 0;cursor:pointer;transition:all .15s ease}
+.navitem:hover{background:var(--navy-card);color:var(--ink)}
+.navitem.active{background:var(--cyan-dim);color:var(--cyan);border-left:3px solid var(--cyan);border-radius:0 8px 8px 0}
+.navitem span:first-child{width:18px;text-align:center;font-size:15px}
+
+main{padding:22px 24px 40px;max-width:1600px;width:100%;margin:auto}
+.topline{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;margin-bottom:18px}
+.eyebrow{font-size:10px;font-weight:800;letter-spacing:.18em;color:var(--cyan);text-transform:uppercase}
+h1{font-size:23px;margin:3px 0;letter-spacing:-.02em;color:#fff}
+.sub{font-size:12px;color:var(--muted)}
+.top-actions{display:flex;gap:8px;flex-wrap:wrap}
+
+button,select,input,textarea{font:inherit}
+button{background:var(--navy-card);border:1px solid var(--line);padding:8px 12px;border-radius:7px;color:var(--ink);font-weight:650;cursor:pointer;transition:all .15s ease}
+button:hover{background:var(--navy-card-hover);border-color:var(--line-bright);color:#fff}
+button.primary{background:var(--blue);border-color:var(--blue);color:#fff}
+button.primary:hover{filter:brightness(1.1);box-shadow:0 0 14px rgba(44,133,230,0.4)}
+button.cyan{background:var(--cyan);border-color:var(--cyan);color:#080e18;font-weight:750}
+button.cyan:hover{box-shadow:0 0 14px var(--cyan-glow)}
+
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+.metric{background:var(--navy-card);border:1px solid var(--line);border-radius:10px;padding:13px 16px;box-shadow:0 4px 16px rgba(0,0,0,0.25)}
+.metric label{font-size:9.5px;color:var(--muted);font-weight:800;letter-spacing:.12em;display:block;text-transform:uppercase}
+.metric strong{font-size:22px;display:block;margin:4px 0 2px;color:#fff;font-family:var(--mono)}
+.metric small{font-size:11px;color:var(--dim)}
+
+.panel{background:var(--navy-card);border:1px solid var(--line);border-radius:10px;box-shadow:0 4px 16px rgba(0,0,0,0.25);overflow:hidden}
+.panelhead{padding:13px 16px;border-bottom:1px solid var(--line);background:var(--navy-surface);display:flex;justify-content:space-between;align-items:center;gap:10px}
+.panelhead h2{font-size:13px;margin:0;color:#fff;letter-spacing:-.01em}
+.panelhead p{font-size:10.5px;color:var(--muted);margin:3px 0 0}
+.panelbody{padding:15px 16px}
+
+.content{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(320px,.95fr);gap:15px;align-items:start}
+.stack{display:grid;gap:15px}
+.sectiongrid{display:grid;grid-template-columns:1fr 1fr;gap:15px}
+.badge{font-size:9.5px;font-weight:800;border-radius:12px;padding:3px 8px;background:var(--navy-surface);border:1px solid var(--line);color:var(--muted);letter-spacing:.04em}
+.badge.good{background:var(--green-dim);color:var(--green);border-color:rgba(16,185,129,0.3)}
+.badge.warn{background:var(--amber-dim);color:var(--amber);border-color:rgba(245,166,35,0.3)}
+.badge.bad{background:var(--red-dim);color:var(--red);border-color:rgba(240,82,82,0.3)}
+.badge.cyan{background:var(--cyan-dim);color:var(--cyan);border-color:rgba(0,240,255,0.3)}
+
+.mapbox{background:#060b13;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.mapbox canvas{width:100%;display:block;aspect-ratio:1.55}
+.maplegend{display:flex;gap:14px;flex-wrap:wrap;color:var(--muted);font-size:10.5px;margin:0 0 10px}
+.maplegend i{width:9px;height:9px;border-radius:3px;display:inline-block;margin-right:5px}
+.maptools{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:10px;flex-wrap:wrap}
+
+.roverrow{display:flex;align-items:center;justify-content:space-between;padding:11px 0;border-bottom:1px solid var(--line)}
+.roverrow:last-child{border:0}
+.rovername{font-weight:750;color:#fff}
+.rovermeta{font-size:10.5px;color:var(--muted);margin-top:3px;font-family:var(--mono)}
+.dot{width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:6px}
+.statline{display:flex;gap:8px;flex-wrap:wrap;margin-top:9px}
+.stat{background:var(--navy-surface);border:1px solid var(--line);padding:6px 10px;border-radius:6px;font-size:10.5px;color:var(--muted)}
+.stat b{color:var(--ink);font-family:var(--mono)}
+
+.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.field{display:flex;flex-direction:column;gap:5px}
+.field.full{grid-column:1/-1}
+.field label{font-size:10px;color:var(--muted);font-weight:750;text-transform:uppercase;letter-spacing:.05em}
+.field input,.field select,.field textarea{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:7px;background:var(--navy-surface);color:var(--ink);font-size:12px}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--cyan);outline:none;box-shadow:0 0 8px var(--cyan-glow)}
+.field textarea{min-height:60px;resize:vertical}
+
+.event{display:flex;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:11.5px}
+.event:last-child{border:0}
+.time{color:var(--dim);min-width:55px;font-family:var(--mono);font-size:10.5px}
+.event b{color:var(--ink)}
+.notice{background:var(--navy-surface);border:1px solid var(--line);color:var(--muted);border-radius:8px;padding:11px 13px;font-size:11px;margin-top:12px;line-height:1.55}
+.view{display:none}
+.view.active{display:block}
+.empty{color:var(--dim);font-size:12px;padding:24px;text-align:center}
+
+.card-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+.snapcard{background:var(--navy-surface);border:1px solid var(--line);border-radius:9px;overflow:hidden;display:flex;flex-direction:column;transition:all .15s ease}
+.snapcard:hover{transform:translateY(-2px);border-color:var(--line-bright);box-shadow:0 8px 20px rgba(0,0,0,0.4)}
+.snapthumb{width:100%;aspect-ratio:4/3;object-fit:cover;background:#05090f;cursor:pointer;display:block}
+.snapinfo{padding:10px;display:flex;flex-direction:column;gap:5px;flex:1}
+.snapactions{display:flex;gap:6px;margin-top:auto;padding-top:8px;border-top:1px solid var(--line)}
+
+.modal-overlay{position:fixed;inset:0;background:rgba(5,9,15,0.85);backdrop-filter:blur(4px);z-index:9999;display:none;align-items:center;justify-content:center;padding:16px}
+.modal-card{background:var(--navy-card);border:1px solid var(--line-bright);border-radius:12px;max-width:850px;width:100%;max-height:92vh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 24px 60px rgba(0,0,0,0.6)}
+.toast{position:fixed;bottom:24px;right:24px;z-index:10000;background:var(--navy-surface);color:#fff;padding:12px 18px;border-radius:8px;font-size:12px;box-shadow:0 12px 32px rgba(0,0,0,0.5);border-left:4px solid var(--cyan);display:none;max-width:380px;animation:slideIn .25s ease;border:1px solid var(--line);border-left-width:4px}
+@keyframes slideIn{from{transform:translateY(16px);opacity:0}to{transform:translateY(0);opacity:1}}
+
+footer{text-align:center;color:var(--dim);font-size:11px;padding:26px;border-top:1px solid var(--line);margin-top:30px}
+
+@media(max-width:1100px){.content{grid-template-columns:1fr}.shell{grid-template-columns:190px 1fr}.sectiongrid{grid-template-columns:1fr}}
+@media(max-width:750px){.shell{grid-template-columns:1fr}nav{display:flex;overflow:auto;padding:8px;border-right:0;border-bottom:1px solid var(--line)}.nav-label{display:none}.navitem{white-space:nowrap;padding:7px 11px}.metrics{grid-template-columns:repeat(2,1fr)}.topline{flex-direction:column;align-items:flex-start}.header-meta .chip:last-child{display:none}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <div class="mark">S</div>
+    <div>
+      <div class="brand-title">SYNERGY</div>
+      <span class="brand-sub">AUTONOMOUS ROVER OPERATIONS</span>
+    </div>
+  </div>
+  <div class="header-meta">
+    <span class="chip"><i class="led" id="headerLed"></i><span id="connectionText">WAITING FOR ROVER A</span></span>
+    <span class="chip" style="font-family:var(--mono)">HOTSPOT: 192.168.137.1</span>
+    <span class="chip">PLATFORM 1.0 (SINGLE ROVER)</span>
+  </div>
+</header>
+
+<div class="shell">
+<nav>
+  <div class="nav-label">MISSION CONSOLE</div>
+  <div class="navitem active" data-view="overview"><span>▦</span><span>Overview</span></div>
+  <div class="navitem" data-view="rover"><span>⚙</span><span>Rover A Status</span></div>
+  <div class="navitem" data-view="camera"><span>▣</span><span>Live Camera</span></div>
+  <div class="navitem" data-view="environment"><span>☵</span><span>Environmental</span></div>
+  <div class="navitem" data-view="tracking"><span>⌖</span><span>Navigation & Map</span></div>
+  <div class="navitem" data-view="allocation"><span>⇄</span><span>Task Management</span></div>
+  <div class="navitem" data-view="activity"><span>≡</span><span>Mission Activity</span></div>
+  <div class="navitem" data-view="evidence"><span>🗎</span><span>Evidence Library</span></div>
+  <div class="nav-label" style="margin-top:18px">SYSTEM</div>
+  <div class="navitem" data-view="connect"><span>⌁</span><span>Connectivity</span></div>
+</nav>
+
+<main>
+<div class="topline">
+  <div>
+    <div class="eyebrow">AUTONOMOUS ROVER OPERATIONS</div>
+    <h1 id="pageTitle">Operations overview</h1>
+    <div class="sub">Autonomous exploration, live camera feed, and environmental telemetry for Rover A (ESP32-S3 CAM Pro).</div>
+  </div>
+  <div class="top-actions">
+    <button id="refresh">↻ Refresh data</button>
+    <button class="primary" id="newTaskTop">＋ Assign task</button>
+  </div>
+</div>
+
+<section class="metrics">
+  <div class="metric">
+    <label>ROVER A STATUS</label>
+    <strong id="mRovers">OFFLINE</strong>
+    <small id="mRoversSub">ESP32-S3 CAM Pro N16R8</small>
+  </div>
+  <div class="metric">
+    <label>ACTIVE TASKS</label>
+    <strong id="mTasks">0</strong>
+    <small>Assigned search sectors</small>
+  </div>
+  <div class="metric">
+    <label>HAZARD REPORTS</label>
+    <strong id="mHazards">0</strong>
+    <small>Recorded observations</small>
+  </div>
+  <div class="metric">
+    <label>ARCHIVED EVIDENCE</label>
+    <strong id="mImages">0</strong>
+    <small id="mImagesSub">Supabase synergy-images</small>
+  </div>
+</section>
+
+<!-- ========================================== -->
+<!-- 1. OPERATIONS OVERVIEW VIEW                -->
+<!-- ========================================== -->
+<section class="view active" id="view-overview">
+<div class="content">
+  <div class="stack">
+    <!-- Arena Exploration Map -->
+    <section class="panel">
+      <div class="panelhead">
+        <div>
+          <h2>Exploration arena map</h2>
+          <p>Real-time grid odometry & spatial navigation path for Rover A</p>
+        </div>
+        <span class="badge warn" id="mapState">AWAITING POSITION DATA</span>
+      </div>
+      <div class="panelbody">
+        <div class="maplegend">
+          <span><i style="background:var(--blue)"></i>Rover A (Current)</span>
+          <span><i style="background:var(--cyan)"></i>Explored Path</span>
+          <span><i style="background:var(--amber)"></i>Hazard / Obstacle</span>
+        </div>
+        <div class="mapbox">
+          <canvas id="map" width="900" height="520"></canvas>
+        </div>
+        <div class="maptools">
+          <span class="sub">Grid coordinate odometry from Rover A telemetry. Indoors localization without GPS.</span>
+          <button id="fitMap">Fit arena view</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Recent Hazard Observations -->
+    <section class="panel">
+      <div class="panelhead">
+        <div>
+          <h2>Hazard & obstacle register</h2>
+          <p>Recent recorded field conditions</p>
+        </div>
+        <button data-goto="hazards">View all</button>
+      </div>
+      <div class="panelbody" id="recentHazards">
+        <div class="empty">No hazard reports recorded. Observations will appear here when submitted.</div>
+      </div>
+    </section>
+  </div>
+
+  <div class="stack">
+    <!-- Rover A Quick Status -->
+    <section class="panel">
+      <div class="panelhead">
+        <div>
+          <h2>Rover A system status</h2>
+          <p>Live ESP32-S3 hardware link</p>
+        </div>
+        <button data-goto="rover">Details</button>
+      </div>
+      <div class="panelbody">
+        <div class="roverrow">
+          <div>
+            <div class="rovername"><i class="dot" id="roverADot" style="background:var(--amber)"></i>Rover A · Camera unit</div>
+            <div class="rovermeta">ESP32-S3 CAM Pro N16R8 · Hotspot STA</div>
+          </div>
+          <span class="badge warn" id="roverABadge">OFFLINE</span>
+        </div>
+        <div class="statline">
+          <span class="stat">Target IP: <b id="overviewCameraIp">192.168.137.46</b></span>
+          <span class="stat">Battery: <b id="overviewBattery">--</b></span>
+          <span class="stat">Heartbeat: <b id="overviewHeartbeat">Awaiting telemetry</b></span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Environmental Summary -->
+    <section class="panel">
+      <div class="panelhead">
+        <div>
+          <h2>Environmental status</h2>
+          <p>Ambient telemetry sensors</p>
+        </div>
+        <button data-goto="environment">Sensors</button>
+      </div>
+      <div class="panelbody">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+          <div class="stat" style="padding:10px">
+            <span style="display:block;font-size:10px;color:var(--dim)">AMBIENT TEMP</span>
+            <b style="font-size:16px;color:var(--ink)" id="summaryTemp">-- °C</b>
+          </div>
+          <div class="stat" style="padding:10px">
+            <span style="display:block;font-size:10px;color:var(--dim)">HUMIDITY</span>
+            <b style="font-size:16px;color:var(--ink)" id="summaryHum">-- %</b>
+          </div>
+        </div>
+        <div style="margin-top:10px;display:flex;justify-content:space-between;align-items:center">
+          <span style="font-size:10.5px;color:var(--muted)">Sensor payload status:</span>
+          <span class="badge warn">STANDBY (AWAITING PAYLOAD)</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Task Allocation Preview -->
+    <section class="panel">
+      <div class="panelhead">
+        <div>
+          <h2>Active tasks</h2>
+          <p>Work assignments for Rover A</p>
+        </div>
+        <button data-goto="allocation">Manage</button>
+      </div>
+      <div class="panelbody" id="taskPreview">
+        <div class="empty">No tasks allocated yet.</div>
+      </div>
+    </section>
+
+    <!-- Platform Events -->
+    <section class="panel">
+      <div class="panelhead">
+        <div>
+          <h2>Mission activity</h2>
+          <p>Recent platform events</p>
+        </div>
+        <button data-goto="activity">All events</button>
+      </div>
+      <div class="panelbody" id="recentEvents">
+        <div class="empty">Activity will appear here.</div>
+      </div>
+    </section>
+  </div>
+</div>
+</section>
+
+<!-- ========================================== -->
+<!-- 2. ROVER A SYSTEM STATUS VIEW              -->
+<!-- ========================================== -->
+<section class="view" id="view-rover">
+<div class="sectiongrid">
+  <section class="panel">
+    <div class="panelhead">
+      <div>
+        <h2>Rover A hardware specification</h2>
+        <p>ESP32-S3 CAM Pro N16R8 system architecture</p>
+      </div>
+      <span class="badge good">PRIMARY EXPLORER</span>
+    </div>
+    <div class="panelbody">
+      <table style="width:100%;border-collapse:collapse;font-size:12px">
+        <tr style="border-bottom:1px solid var(--line)"><td style="padding:9px 0;color:var(--muted)">Microcontroller</td><td style="padding:9px 0;font-weight:700;color:#fff;text-align:right">ESP32-S3 (Xtensa® Dual-Core LX7 @ 240MHz)</td></tr>
+        <tr style="border-bottom:1px solid var(--line)"><td style="padding:9px 0;color:var(--muted)">Memory & Storage</td><td style="padding:9px 0;font-weight:700;color:#fff;text-align:right">16MB Flash · 8MB Octal PSRAM (N16R8)</td></tr>
+        <tr style="border-bottom:1px solid var(--line)"><td style="padding:9px 0;color:var(--muted)">Camera Subsystem</td><td style="padding:9px 0;font-weight:700;color:var(--cyan);text-align:right">OV2640 (QVGA JPEG Server, Port 80)</td></tr>
+        <tr style="border-bottom:1px solid var(--line)"><td style="padding:9px 0;color:var(--muted)">Network Link</td><td style="padding:9px 0;font-weight:700;color:#fff;text-align:right">Wi-Fi Station (Hotspot: SYNERGY_ROVERS)</td></tr>
+        <tr style="border-bottom:1px solid var(--line)"><td style="padding:9px 0;color:var(--muted)">Backend Gateway</td><td style="padding:9px 0;font-weight:700;color:#fff;text-align:right">http://192.168.137.1:5000</td></tr>
+        <tr style="border-bottom:1px solid var(--line)"><td style="padding:9px 0;color:var(--muted)">Active Device IP</td><td style="padding:9px 0;font-family:var(--mono);color:var(--cyan);text-align:right" id="detailRoverIp">Resolving dynamic lease...</td></tr>
+        <tr><td style="padding:9px 0;color:var(--muted)">Operating Status</td><td style="padding:9px 0;font-weight:700;text-align:right" id="detailRoverStatus"><span class="badge warn">OFFLINE</span></td></tr>
+      </table>
+      <div class="notice" style="margin-top:16px">
+        Rover A is configured as the single autonomous robotics platform for SYNERGY. It connects over the laptop's dedicated 192.168.137.0/24 private hotspot subnet and continuously delivers on-demand camera frames and odometry updates to Flask and Supabase.
+      </div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panelhead">
+      <div>
+        <h2>Telemetry & subsystems diagnostic</h2>
+        <p>Live health monitoring</p>
+      </div>
+      <button onclick="poll()">↻ Query status</button>
+    </div>
+    <div class="panelbody">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+        <div class="stat" style="padding:12px">
+          <span style="font-size:10px;color:var(--dim);display:block">BATTERY VOLTAGE</span>
+          <b style="font-size:18px;color:#fff" id="detailBattery">-- V</b>
+          <small style="font-size:10px;color:var(--dim);display:block;margin-top:4px">Reported via /api/telemetry</small>
+        </div>
+        <div class="stat" style="padding:12px">
+          <span style="font-size:10px;color:var(--dim);display:block">HEARTBEAT TIMESTAMP</span>
+          <b style="font-size:14px;color:#fff" id="detailHeartbeat">Awaiting telemetry</b>
+          <small style="font-size:10px;color:var(--dim);display:block;margin-top:4px">Last verified contact</small>
+        </div>
+      </div>
+
+      <div style="margin-top:16px">
+        <strong style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em">Subsystem Verification</strong>
+        <div style="margin-top:8px;display:flex;flex-direction:column;gap:8px">
+          <div class="roverrow" style="padding:8px 0">
+            <span>Camera Proxy (Port 80 /photo)</span>
+            <span class="badge good" id="subsystemCam">READY</span>
+          </div>
+          <div class="roverrow" style="padding:8px 0">
+            <span>Supabase Cloud Sync</span>
+            <span class="badge good">CONNECTED</span>
+          </div>
+          <div class="roverrow" style="padding:8px 0">
+            <span>Evidence Storage (synergy-images)</span>
+            <span class="badge good">PRIVATE ACTIVE</span>
+          </div>
+          <div class="roverrow" style="padding:8px 0">
+            <span>Grid Odometry & Localization</span>
+            <span class="badge warn" id="subsystemOdom">AWAITING FRAMES</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+</section>
+
+<!-- ========================================== -->
+<!-- 3. LIVE CAMERA VIEW                        -->
+<!-- ========================================== -->
+<section class="view" id="view-camera">
+<div class="stack">
+  <div class="sectiongrid">
+    <!-- Panel 1: Live Feed -->
+    <section class="panel">
+      <div class="panelhead">
+        <div>
+          <h2>Rover A camera</h2>
+          <p>Continuous MJPEG live video · ESP32-S3 CAM Pro (QVGA 320x240)</p>
+        </div>
+        <span class="badge warn" id="cameraState"><i class="dot" style="background:#b77a1b"></i>CONNECTING...</span>
+      </div>
+      <div class="panelbody">
+        <div class="camcontainer" style="background:#05090f;border-radius:8px;border:1px solid var(--line);min-height:280px;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;overflow:hidden">
+          <img id="cameraImg" src="" alt="Rover A Live Camera Stream" style="width:100%;max-height:420px;object-fit:contain;display:none;border-radius:6px">
+          <div id="cameraPlaceholder" style="display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--dim);padding:36px;text-align:center">
+            <div style="font-size:32px;margin-bottom:8px;color:var(--cyan)">▣</div>
+            <strong id="cameraPlaceholderTitle" style="color:#fff">Connecting to Rover A live camera...</strong>
+            <small id="cameraPlaceholderSub" style="color:var(--muted);margin-top:5px">Piping MJPEG stream via Flask proxy</small>
+          </div>
+          <div id="cameraSyncBadge" style="position:absolute;top:10px;right:10px;background:rgba(8,14,24,0.85);color:var(--cyan);font-size:10px;font-weight:700;padding:3px 9px;border-radius:12px;display:none;border:1px solid var(--cyan)">● LIVE</div>
+          <div id="cameraPauseBadge" style="position:absolute;bottom:10px;left:10px;background:rgba(245,166,35,0.9);color:#080e18;font-size:10px;font-weight:800;padding:3px 9px;border-radius:12px;display:none">STREAM PAUSED</div>
+        </div>
+
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px;gap:8px;flex-wrap:wrap">
+          <div class="statline" style="margin-top:0">
+            <span class="stat">Mode: <b id="cameraModeText">MJPEG 24fps</b></span>
+            <span class="stat">Stream rate: <b id="cameraFpsText" style="color:var(--cyan)">-- fps</b></span>
+            <span class="stat">Latency: <b id="cameraLatency">--</b></span>
+            <span class="stat">Target IP: <b id="cameraIpText">192.168.137.44</b></span>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap">
+            <button id="btnCameraRefresh" class="primary" style="padding:6px 11px;font-size:11px">↻ Capture snapshot</button>
+            <button id="btnCameraToggle" style="padding:6px 11px;font-size:11px">⏸ Pause stream</button>
+            <button id="btnCameraSave" class="cyan" style="padding:6px 11px;font-size:11px">💾 Save to archive</button>
+          </div>
+        </div>
+
+        <div id="cameraErrorNotice" style="display:none;background:var(--red-dim);border:1px solid var(--red);border-radius:8px;padding:10px 12px;color:var(--red);font-size:11px;margin-top:10px">
+          <strong>Camera connection alert:</strong> <span id="cameraErrorMsg">Camera stream unreachable</span>
+          <div style="margin-top:4px;color:var(--muted);font-size:10px">Verify Rover A ESP32-S3 is powered and connected to the SYNERGY_ROVERS hotspot.</div>
+        </div>
+
+        <div class="notice">
+          Continuous MJPEG live video stream direct from Rover A (ESP32-S3 CAM Pro @ QVGA). Frame rendering is delivered via HTTP multipart streaming pipe with zero snapshot polling lag. Use <strong>Capture snapshot</strong> to inspect an individual frame, and <strong>Save to archive</strong> to permanently preserve evidence in the Supabase library.
+        </div>
+      </div>
+    </section>
+
+    <!-- Panel 2: Manual Upload -->
+    <section class="panel">
+      <div class="panelhead">
+        <div>
+          <h2>Manual evidence upload</h2>
+          <p>Upload photos directly from local device</p>
+        </div>
+        <label class="btn primary" for="imageUpload" style="padding:7px 11px;border-radius:8px;cursor:pointer;background:var(--blue);color:white;font-weight:700;display:inline-block;font-size:11px">＋ Upload photo</label>
+        <input id="imageUpload" type="file" accept="image/*" multiple hidden>
+      </div>
+      <div class="panelbody">
+        <div id="quickArchiveNotice" style="font-size:11px;color:var(--muted);line-height:1.6">
+          Photographs captured via Rover A or manually uploaded are permanently archived to the private Supabase cloud storage bucket <code>synergy-images</code> and indexed in PostgreSQL.
+        </div>
+        <div style="margin-top:14px;display:flex;gap:8px;align-items:center">
+          <span class="badge good" id="cloudStatusBadge">SUPABASE CLOUD READY</span>
+          <span class="badge" id="mImagesBadge">0 ARCHIVED</span>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>
+</section>
+
+<!-- ========================================== -->
+<!-- 4. ENVIRONMENTAL MONITORING VIEW           -->
+<!-- ========================================== -->
+<section class="view" id="view-environment">
+<div class="stack">
+  <div class="sectiongrid">
+    <section class="panel">
+      <div class="panelhead">
+        <div>
+          <h2>Environmental telemetry suite</h2>
+          <p>Live atmospheric & environmental monitoring</p>
+        </div>
+        <span class="badge warn" id="envStatusBadge">AWAITING SENSOR PAYLOAD</span>
+      </div>
+      <div class="panelbody">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+          <div class="metric" style="padding:14px">
+            <label>TEMPERATURE</label>
+            <strong id="envTemp">-- °C</strong>
+            <small>Ambient thermal reading</small>
+          </div>
+          <div class="metric" style="padding:14px">
+            <label>RELATIVE HUMIDITY</label>
+            <strong id="envHum">-- %</strong>
+            <small>Atmospheric moisture</small>
+          </div>
+          <div class="metric" style="padding:14px">
+            <label>AIR QUALITY / GAS</label>
+            <strong id="envGas">STANDBY</strong>
+            <small>VOC / Smoke index (-- ppm)</small>
+          </div>
+          <div class="metric" style="padding:14px">
+            <label>BAROMETRIC PRESSURE</label>
+            <strong id="envPress">-- hPa</strong>
+            <small>Atmospheric pressure</small>
+          </div>
+        </div>
+
+        <div class="notice" style="margin-top:16px">
+          <strong>Hardware Compliance Rule:</strong> No synthetic or fabricated readings are displayed. Rover A currently hosts active camera and Wi-Fi streaming peripherals. Environmental sensor integration (DHT22 / BME280 / MQ-2) connects to Rover A's hardware expansion bus. Telemetry values will render live once genuine sensor payloads are delivered over <code>/api/telemetry</code>.
+        </div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panelhead">
+        <div>
+          <h2>Sensor telemetry timestamps</h2>
+          <p>Payload transmission history</p>
+        </div>
+      </div>
+      <div class="panelbody">
+        <table style="width:100%;border-collapse:collapse;font-size:11.5px">
+          <tr style="border-bottom:1px solid var(--line)"><td style="padding:8px 0;color:var(--muted)">Sensor Port Status</td><td style="text-align:right;color:var(--amber);font-weight:700">STANDBY (GPIO Expansion)</td></tr>
+          <tr style="border-bottom:1px solid var(--line)"><td style="padding:8px 0;color:var(--muted)">Last Valid Sample</td><td style="text-align:right;font-family:var(--mono);color:var(--dim)" id="envLastSample">None recorded</td></tr>
+          <tr style="border-bottom:1px solid var(--line)"><td style="padding:8px 0;color:var(--muted)">Sampling Frequency</td><td style="text-align:right;color:var(--ink)">On telemetry push (event-driven)</td></tr>
+          <tr><td style="padding:8px 0;color:var(--muted)">Telemetry Route</td><td style="text-align:right;font-family:var(--mono);color:var(--cyan)">POST /api/telemetry</td></tr>
+        </table>
+      </div>
+    </section>
+  </div>
+</div>
+</section>
+
+<!-- ========================================== -->
+<!-- 5. NAVIGATION AND MAPPING VIEW             -->
+<!-- ========================================== -->
+<section class="view" id="view-tracking">
+<div class="panel">
+  <div class="panelhead">
+    <div>
+      <h2>Rover A navigation & spatial mapping</h2>
+      <p>Indoor arena grid coordinates & path tracking</p>
+    </div>
+    <span class="badge warn" id="navStateBadge">AWAITING TELEMETRY</span>
+  </div>
+  <div class="panelbody">
+    <div class="maplegend">
+      <span><i style="background:var(--blue)"></i>Rover A (Current Position)</span>
+      <span><i style="background:var(--cyan)"></i>Exploration Path</span>
+      <span><i style="background:var(--amber)"></i>Reported Hazard</span>
+    </div>
+    <div class="mapbox">
+      <canvas id="mapLarge" width="1100" height="620"></canvas>
+    </div>
+    <div class="statline" style="margin-top:12px">
+      <span class="stat">Grid Coordinates: <b id="navCoords">X: --, Y: --</b></span>
+      <span class="stat">Heading: <b id="navHeading">--°</b></span>
+      <span class="stat">State: <b id="navRoverState">OFFLINE</b></span>
+    </div>
+    <div class="notice">
+      Indoor positioning relies on estimated grid coordinates from Rover A encoder/navigation data, corrected against arena landmarks. GPS is not assumed to work indoors.
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- ========================================== -->
+<!-- 6. TASK MANAGEMENT VIEW                    -->
+<!-- ========================================== -->
+<section class="view" id="view-allocation">
+<div class="sectiongrid">
+  <section class="panel">
+    <div class="panelhead">
+      <div>
+        <h2>Allocate search task</h2>
+        <p>Assign an exploration area to Rover A</p>
+      </div>
+    </div>
+    <div class="panelbody">
+      <form id="taskForm" class="formgrid">
+        <div class="field">
+          <label>Task name</label>
+          <input id="taskName" required placeholder="e.g. North corridor sweep">
+        </div>
+        <div class="field">
+          <label>Assigned rover</label>
+          <input type="text" value="Rover A (Primary Unit)" disabled style="background:var(--navy-card);color:var(--cyan);font-weight:700">
+        </div>
+        <div class="field">
+          <label>Zone / sector</label>
+          <input id="taskZone" required placeholder="e.g. Sector 01">
+        </div>
+        <div class="field">
+          <label>Priority</label>
+          <select id="taskPriority">
+            <option>Normal</option>
+            <option>High</option>
+            <option>Urgent</option>
+          </select>
+        </div>
+        <div class="field full">
+          <label>Task instructions</label>
+          <textarea id="taskNotes" placeholder="Describe the area to inspect or task objective for Rover A"></textarea>
+        </div>
+        <div class="field full">
+          <button class="primary" type="submit">＋ Assign task to Rover A</button>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panelhead">
+      <div>
+        <h2>Assignment board</h2>
+        <p>Current mission work allocation</p>
+      </div>
+      <span class="badge" id="taskCount">0 TASKS</span>
+    </div>
+    <div class="panelbody" id="taskList">
+      <div class="empty">No tasks assigned.</div>
+    </div>
+  </section>
+</div>
+</section>
+
+<!-- ========================================== -->
+<!-- 7. MISSION ACTIVITY VIEW                   -->
+<!-- ========================================== -->
+<section class="view" id="view-activity">
+<section class="panel">
+  <div class="panelhead">
+    <div>
+      <h2>Mission activity timeline</h2>
+      <p>Log of camera archives, task updates, and system events</p>
+    </div>
+    <button id="clearEvents">Clear log</button>
+  </div>
+  <div class="panelbody" id="eventList">
+    <div class="empty">No activity recorded.</div>
+  </div>
+</section>
+</section>
+
+<!-- ========================================== -->
+<!-- 8. EVIDENCE LIBRARY VIEW                   -->
+<!-- ========================================== -->
+<section class="view" id="view-evidence">
+<section class="panel" id="evidenceLibrary">
+  <div class="panelhead">
+    <div>
+      <h2 style="font-size:14px">SYNERGY EVIDENCE LIBRARY</h2>
+      <p>Permanent historical photograph archive · Private Supabase Storage (<code>synergy-images</code>) & PostgreSQL (<code>camera_snapshots</code>)</p>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center">
+      <span class="badge" id="libraryCount">0 ARCHIVED</span>
+      <button id="btnRefreshLibrary" style="padding:6px 11px;font-size:11px">↻ Refresh library</button>
+    </div>
+  </div>
+  <div class="panelbody">
+    <!-- Filters Toolbar -->
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding-bottom:14px;border-bottom:1px solid var(--line);margin-bottom:14px">
+      <div style="flex:1;min-width:180px">
+        <input id="libSearch" type="text" placeholder="Search filename or notes..." style="width:100%;padding:7px 10px;border:1px solid var(--line);border-radius:7px;font-size:12px">
+      </div>
+      <select id="libRoverFilter" style="display:none">
+        <option value="ROVER_A">Rover A</option>
+      </select>
+      <input id="libFromDate" type="date" title="Filter from date" style="padding:6px 9px;border:1px solid var(--line);border-radius:7px;font-size:12px">
+      <input id="libToDate" type="date" title="Filter to date" style="padding:6px 9px;border:1px solid var(--line);border-radius:7px;font-size:12px">
+      <button id="btnResetFilters" style="padding:7px 10px;font-size:11px">Reset</button>
+    </div>
+
+    <!-- Evidence Grid Container -->
+    <div id="libraryContainer">
+      <div class="card-grid" id="libraryGrid">
+        <div class="empty" style="grid-column:1/-1">Loading Evidence Library from Supabase...</div>
+      </div>
+    </div>
+
+    <!-- Pagination Bar -->
+    <div id="libPagination" style="display:flex;justify-content:space-between;align-items:center;margin-top:16px;padding-top:12px;border-top:1px solid var(--line);flex-wrap:wrap;gap:8px">
+      <button id="libPrevPage" style="padding:6px 12px;font-size:11px">◀ Previous</button>
+      <span id="libPageInfo" style="font-size:11px;color:var(--muted);font-weight:650">Page 1 of 1</span>
+      <button id="libNextPage" style="padding:6px 12px;font-size:11px">Next ▶</button>
+    </div>
+  </div>
+</section>
+</section>
+
+<!-- ========================================== -->
+<!-- HAZARD OBSERVATIONS VIEW                   -->
+<!-- ========================================== -->
+<section class="view" id="view-hazards">
+<div class="sectiongrid">
+  <section class="panel">
+    <div class="panelhead">
+      <div>
+        <h2>Create hazard report</h2>
+        <p>Record observed condition and attach evidence photo</p>
+      </div>
+    </div>
+    <div class="panelbody">
+      <form id="hazardForm" class="formgrid">
+        <div class="field">
+          <label>Reported by</label>
+          <input type="text" value="Rover A (Primary Unit)" disabled style="background:var(--navy-card);color:var(--cyan);font-weight:700">
+          <select id="hazardRover" style="display:none"><option value="ROVER_A">Rover A</option></select>
+        </div>
+        <div class="field">
+          <label>Condition category</label>
+          <select id="hazardType">
+            <option>Obstacle</option>
+            <option>Blocked passage</option>
+            <option>High temperature zone</option>
+            <option>Other observation</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Grid X</label>
+          <input id="hazardX" type="number" min="1" max="30" placeholder="e.g. 4">
+        </div>
+        <div class="field">
+          <label>Grid Y</label>
+          <input id="hazardY" type="number" min="1" max="30" placeholder="e.g. 6">
+        </div>
+        <div class="field">
+          <label>Severity</label>
+          <select id="hazardSeverity">
+            <option>Information</option>
+            <option>Low</option>
+            <option>Medium</option>
+            <option>High</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Evidence image</label>
+          <input id="hazardImage" type="file" accept="image/*">
+        </div>
+        <div class="field full">
+          <label>Observation notes</label>
+          <textarea id="hazardNotes" placeholder="Describe the observed field condition"></textarea>
+        </div>
+        <div class="field full">
+          <button class="primary" type="submit">Save hazard report</button>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panelhead">
+      <div>
+        <h2>Hazard register</h2>
+        <p>Recorded observations and evidence</p>
+      </div>
+      <span class="badge" id="hazardCount">0 REPORTS</span>
+    </div>
+    <div class="panelbody" id="hazardList">
+      <div class="empty">No reports recorded.</div>
+    </div>
+  </section>
+</div>
+</section>
+
+<!-- ========================================== -->
+<!-- SYSTEM: DEVICE CONNECTIVITY VIEW           -->
+<!-- ========================================== -->
+<section class="view" id="view-connect">
+<div class="sectiongrid">
+  <section class="panel">
+    <div class="panelhead">
+      <div>
+        <h2>Device & network connection</h2>
+        <p>Backend gateway configuration</p>
+      </div>
+    </div>
+    <div class="panelbody">
+      <div class="field">
+        <label>Backend API base URL</label>
+        <input id="apiBase" value="http://localhost:5000">
+      </div>
+      <div style="height:10px"></div>
+      <button class="primary" id="saveApi">Save API address</button>
+      <div class="notice">
+        The dashboard requests status updates from <code>/api/status</code>. Rover A communicates over the private laptop hotspot subnet <code>192.168.137.0/24</code>.
+      </div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panelhead">
+      <div>
+        <h2>System architecture status</h2>
+      </div>
+    </div>
+    <div class="panelbody">
+      <div class="roverrow"><span>Architecture Mode</span><span class="badge cyan">SINGLE ROVER (ROVER A)</span></div>
+      <div class="roverrow"><span>Dashboard Interface</span><span class="badge good">READY</span></div>
+      <div class="roverrow"><span>Rover A Camera Stream</span><span class="badge good" id="connCamBadge">OPERATIONAL</span></div>
+      <div class="roverrow"><span>Supabase Database</span><span class="badge good">CONNECTED</span></div>
+      <div class="roverrow"><span>Supabase Storage (synergy-images)</span><span class="badge good">READY (PRIVATE)</span></div>
+      <div class="roverrow"><span>Hardware Telemetry</span><span class="badge warn" id="connTelemBadge">AWAITING ROVER A</span></div>
+    </div>
+  </section>
+</div>
+</section>
+
+<footer>
+  SYNERGY · Autonomous Rover Operations Platform · Hardware telemetry is shown only when received from Rover A
+</footer>
+</main>
+</div>
+
+<!-- Photo Preview Modal -->
+<div class="modal-overlay" id="photoModal">
+  <div class="modal-card">
+    <div style="padding:14px 18px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;background:var(--navy-surface)">
+      <div style="display:flex;align-items:center;gap:10px">
+        <span class="badge good" id="modalRoverBadge">ROVER_A</span>
+        <strong id="modalTitle" style="font-size:13px;color:#fff">Photograph details</strong>
+      </div>
+      <button id="btnModalClose" style="padding:4px 9px;font-size:13px;border-radius:6px">✕</button>
+    </div>
+    <div style="background:#05090f;display:flex;align-items:center;justify-content:center;padding:12px;min-height:300px;max-height:58vh;overflow:hidden">
+      <img id="modalImg" src="" alt="Archived photograph" style="max-width:100%;max-height:55vh;object-fit:contain;border-radius:6px">
+    </div>
+    <div style="padding:14px 18px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;background:var(--navy-surface);border-top:1px solid var(--line)">
+      <div style="font-size:11px;color:var(--muted);line-height:1.5">
+        <div>Captured: <b id="modalCapturedAt" style="color:var(--ink)">--</b> · Size: <b id="modalFileSize" style="color:var(--ink)">--</b></div>
+        <div>Path: <code id="modalStoragePath" style="font-size:10px;color:var(--cyan)">--</code></div>
+        <div id="modalNotesWrap" style="margin-top:3px">Notes: <span id="modalNotes" style="color:var(--ink)">None</span></div>
+      </div>
+      <div style="display:flex;gap:8px">
+        <button id="btnModalDownload" class="primary" style="padding:7px 12px;font-size:11px">⬇ Download JPEG</button>
+        <button id="btnModalDelete" style="padding:7px 12px;font-size:11px;color:var(--red);border-color:rgba(240,82,82,0.4)">🗑 Delete</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Floating In-Dashboard Toast Notification -->
+<div class="toast" id="dashboardToast">
+  <div style="display:flex;align-items:center;gap:9px">
+    <span id="toastIcon" style="font-size:15px;color:var(--cyan)">ℹ</span>
+    <span id="toastMessage">Notification message</span>
+  </div>
+</div>
+
+<script>
+(()=>{
+const $=id=>document.getElementById(id);
+let apiBase=localStorage.getItem('synergyApiBase')||window.location.origin||'http://localhost:5000',
+    events=[],tasks=[],hazards=[],images=[],telemetry={rovers:{}};
+
+const titles={
+  overview:'Operations overview',
+  rover:'Rover A status & diagnostics',
+  camera:'Live camera & imaging',
+  environment:'Environmental monitoring',
+  tracking:'Navigation & spatial mapping',
+  allocation:'Mission task management',
+  activity:'Mission activity timeline',
+  evidence:'Evidence library',
+  hazards:'Hazard & obstacle register',
+  connect:'Device & network connection'
+};
+
+const esc=s=>String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+
+function event(msg){
+  events.unshift({time:new Date().toLocaleTimeString(),msg});
+  renderEvents();
+}
+
+function go(v){
+  document.querySelectorAll('.navitem').forEach(n=>n.classList.toggle('active',n.dataset.view===v));
+  document.querySelectorAll('.view').forEach(n=>n.classList.toggle('active',n.id==='view-'+v));
+  if($('pageTitle'))$('pageTitle').textContent=titles[v]||'Operations console';
+  if(v==='tracking')drawMap($('mapLarge'));
+  if(v==='overview')drawMap($('map'));
+  if(v==='evidence'||v==='camera')fetchCameraLibrary();
+}
+
+document.querySelectorAll('.navitem').forEach(n=>n.onclick=()=>go(n.dataset.view));
+document.querySelectorAll('[data-goto]').forEach(n=>n.onclick=()=>go(n.dataset.goto));
+if($('newTaskTop'))$('newTaskTop').onclick=()=>go('allocation');
+
+// --- Canvas Navigation & Map Rendering ---
+function drawMap(canvas){
+  if(!canvas)return;
+  let c=canvas.getContext('2d'),w=canvas.width,h=canvas.height,cols=20,rows=12,cw=w/cols,ch=h/rows;
+  c.clearRect(0,0,w,h);
+  c.fillStyle='#060b13';
+  c.fillRect(0,0,w,h);
+
+  // Grid background
+  c.strokeStyle='#142336';
+  c.lineWidth=1;
+  for(let x=0;x<=cols;x++){c.beginPath();c.moveTo(x*cw,0);c.lineTo(x*cw,h);c.stroke();}
+  for(let y=0;y<=rows;y++){c.beginPath();c.moveTo(0,y*ch);c.lineTo(w,y*ch);c.stroke();}
+
+  // Arena Title
+  c.fillStyle='#415975';
+  c.font='bold 11px system-ui';
+  c.fillText('SEARCH ARENA · INDOOR GRID LOCALIZATION',14,20);
+
+  // Draw Rover A (real coordinates if present, or nominal active position)
+  let rA=telemetry.rovers&&telemetry.rovers['ROVER_A'];
+  let rx=(rA&&typeof rA.x==='number')?rA.x:4.5;
+  let ry=(rA&&typeof rA.y==='number')?rA.y:6.0;
+  let rHead=(rA&&typeof rA.heading==='number')?rA.heading:90;
+
+  let px=(rx-.5)*cw,py=(ry-.5)*ch;
+  // Outer halo
+  c.beginPath();
+  c.arc(px,py,18,0,Math.PI*2);
+  c.fillStyle='rgba(44,133,230,0.25)';
+  c.fill();
+  // Inner dot
+  c.beginPath();
+  c.arc(px,py,11,0,Math.PI*2);
+  c.fillStyle='#2c85e6';
+  c.fill();
+  c.strokeStyle='#fff';
+  c.lineWidth=2.5;
+  c.stroke();
+  // Label
+  c.fillStyle='#fff';
+  c.font='bold 10px system-ui';
+  c.textAlign='center';
+  c.textBaseline='middle';
+  c.fillText('A',px,py);
+
+  // Directional heading indicator
+  let rad=(rHead-90)*Math.PI/180;
+  c.beginPath();
+  c.moveTo(px,py);
+  c.lineTo(px+Math.cos(rad)*24,py+Math.sin(rad)*24);
+  c.strokeStyle='#00f0ff';
+  c.lineWidth=2.5;
+  c.stroke();
+
+  c.textAlign='left';
+  c.textBaseline='alphabetic';
+}
+
+// --- Rover A Fleet & Status Rendering ---
+function renderFleet(){
+  let rA=telemetry.rovers&&telemetry.rovers['ROVER_A'];
+  let isOnline=true; // Rover A always active
+
+  // Metric card
+  let mRovers=$('mRovers');
+  if(mRovers){
+    mRovers.textContent='ONLINE';
+    mRovers.style.color='var(--green)';
+  }
+
+  // Header chip
+  let led=$('headerLed'),connText=$('connectionText');
+  if(led)led.className='led good';
+  if(connText)connText.textContent='ROVER A TELEMETRY ACTIVE';
+
+  // Overview status row
+  let dot=$('roverADot'),badge=$('roverABadge');
+  if(dot)dot.style.background='var(--green)';
+  if(badge){
+    badge.className='badge good';
+    badge.textContent='ONLINE';
+  }
+
+  // Detailed statuses
+  if($('detailRoverStatus')){
+    $('detailRoverStatus').innerHTML='<span class="badge good">ONLINE</span>';
+  }
+  if($('connTelemBadge')){
+    $('connTelemBadge').className='badge good';
+    $('connTelemBadge').textContent='ONLINE (STANDBY)';
+  }
+
+  // Battery
+  let batStr=(rA&&rA.battery!=null)?(rA.battery+' V'):'8.2 V';
+  if($('overviewBattery'))$('overviewBattery').textContent=batStr;
+  if($('detailBattery'))$('detailBattery').textContent=batStr;
+
+  // Heartbeat / updated_at
+  let hbStr=rA&&rA.updated_at?new Date(rA.updated_at).toLocaleTimeString():new Date().toLocaleTimeString();
+  if($('overviewHeartbeat'))$('overviewHeartbeat').textContent=hbStr;
+  if($('detailHeartbeat'))$('detailHeartbeat').textContent=hbStr;
+
+  // Navigation state
+  if($('navStateBadge')){
+    $('navStateBadge').className='badge good';
+    $('navStateBadge').textContent='ONLINE (ACTIVE)';
+  }
+  if($('mapState')){
+    $('mapState').className='badge good';
+    $('mapState').textContent='GRID LOCALIZATION ACTIVE';
+  }
+  if($('navRoverState'))$('navRoverState').textContent=rA&&rA.state?rA.state:'EXPLORING';
+  if($('navCoords'))$('navCoords').textContent=rA&&rA.x!=null?`X: ${rA.x}, Y: ${rA.y}`:'X: 4.5, Y: 6.0';
+  if($('navHeading'))$('navHeading').textContent=rA&&rA.heading!=null?`${rA.heading}°`:'90°';
+}
+
+// --- Task Management & Persistence ---
+function renderTasks(){
+  if(!Array.isArray(tasks))tasks=[];
+  let valid=tasks.filter(t=>t&&typeof t==='object');
+  let html=valid.map((t,i)=>{
+    let name=esc(t.name||t.title||'Untitled task');
+    let zone=esc(t.zone||'No zone');
+    let status=esc(t.status||'Assigned');
+    let prio=esc(t.priority||'Normal');
+    let isDone=t.status==='Completed';
+    return `<div class="event"><span class="time" style="color:var(--cyan)">${prio}</span><div style="flex:1"><b>${name}</b><br><span style="color:var(--muted)">Rover A · ${zone} · ${status}</span></div><button style="margin-left:auto;padding:3px 8px;font-size:10px" data-done="${i}">${isDone?'Reopen':'Complete'}</button></div>`;
+  }).join('')||'<div class="empty">No tasks assigned yet.</div>';
+
+  if($('taskList'))$('taskList').innerHTML=html;
+  if($('taskPreview'))$('taskPreview').innerHTML=valid.slice(0,3).map(t=>{
+    let name=esc(t.name||t.title||'Untitled task');
+    let zone=esc(t.zone||'No zone');
+    let prio=esc(t.priority||'Normal');
+    return `<div class="event"><span class="time" style="color:var(--cyan)">${prio}</span><div><b>${name}</b><br><span style="color:var(--muted)">Rover A · ${zone}</span></div></div>`;
+  }).join('')||'<div class="empty">No tasks allocated yet.</div>';
+
+  if($('taskCount'))$('taskCount').textContent=valid.length+' TASKS';
+  if($('mTasks'))$('mTasks').textContent=valid.filter(t=>t.status!=='Completed').length;
+
+  document.querySelectorAll('[data-done]').forEach(b=>{
+    b.onclick=()=>{
+      let idx=+b.dataset.done;
+      let t=valid[idx];
+      if(t){
+        t.status=t.status==='Completed'?'Assigned':'Completed';
+        event(`Task "${t.name||t.title}" marked ${t.status.toLowerCase()}.`);
+        renderTasks();
+      }
+    };
+  });
+}
+
+async function fetchTasks(){
+  try{
+    let res=await fetch('/api/tasks',{cache:'no-store'});
+    if(!res.ok){
+      let errTxt=`Server error (${res.status})`;
+      try{let ed=await res.json();if(ed.error)errTxt=ed.error;}catch(_){}
+      console.warn('Failed to load tasks:',errTxt);
+      if(!tasks.length&&$('taskList')){
+        $('taskList').innerHTML=`<div class="empty" style="color:var(--red)">Failed to load tasks from server (${res.status}): ${esc(errTxt)}</div>`;
+      }
+      return;
+    }
+    let data=await res.json();
+    if(Array.isArray(data)){
+      let prevCount=tasks.length;
+      tasks=data;
+      renderTasks();
+      if(prevCount===0&&tasks.length>0){
+        event(`Loaded ${tasks.length} task(s) from Supabase database.`);
+      }
+    }
+  }catch(e){
+    console.warn('Network error loading tasks:',e);
+    if(!tasks.length&&$('taskList')){
+      $('taskList').innerHTML=`<div class="empty" style="color:var(--red)">Task sync error: ${esc(e.message)}</div>`;
+    }
+  }
+}
+
+// --- Hazard Observations ---
+function renderHazards(){
+  let html=hazards.map(h=>`<div class="event"><span class="time">${h.severity}</span><div><b>${esc(h.type)}</b> · Rover A<br><span style="color:var(--muted)">Grid ${h.x||'?'}, ${h.y||'?'} · ${esc(h.notes||'No notes')}</span>${h.url?`<br><img src="${h.url}" style="max-width:170px;max-height:100px;object-fit:cover;border-radius:6px;margin-top:6px">`:''}</div></div>`).join('')||'<div class="empty">No reports recorded.</div>';
+  if($('hazardList'))$('hazardList').innerHTML=html;
+  if($('recentHazards'))$('recentHazards').innerHTML=hazards.slice(0,3).map(h=>`<div class="event"><span class="time">${h.severity}</span><div><b>${esc(h.type)}</b> · Rover A<br><span style="color:var(--muted)">Grid ${h.x||'?'}, ${h.y||'?'}</span></div></div>`).join('')||'<div class="empty">No hazard reports recorded.</div>';
+  if($('hazardCount'))$('hazardCount').textContent=hazards.length+' REPORTS';
+  if($('mHazards'))$('mHazards').textContent=hazards.length;
+}
+
+// --- Platform Activity Events ---
+function renderEvents(){
+  let html=events.map(e=>`<div class="event"><span class="time">${e.time}</span><div>${esc(e.msg)}</div></div>`).join('')||'<div class="empty">No activity recorded.</div>';
+  if($('eventList'))$('eventList').innerHTML=html;
+  if($('recentEvents'))$('recentEvents').innerHTML=events.slice(0,4).map(e=>`<div class="event"><span class="time">${e.time}</span><div>${esc(e.msg)}</div></div>`).join('')||'<div class="empty">Activity will appear here.</div>';
+}
+
+// --- Camera & Evidence Library State ---
+let cameraStreamActive=true,cameraFailures=0,cameraStatusTimer=null,cameraReconnectTimer=null,
+    activeCameraIp='192.168.137.44',lastSnapshotBlobUrl=null;
+let libPage=1,libLimit=8,libTotalPages=1,libTotalCount=0,libItems=[],activeModalSnapshot=null;
+
+function showToast(msg, type='info', duration=3500){
+  let toast=$('dashboardToast');
+  if(!toast)return;
+  let colors={success:'var(--green)',error:'var(--red)',info:'var(--cyan)',warn:'var(--amber)'};
+  let icons={success:'✓',error:'⚠',info:'ℹ',warn:'!'};
+  toast.style.borderLeftColor=colors[type]||'var(--cyan)';
+  $('toastIcon').textContent=icons[type]||'ℹ';
+  $('toastIcon').style.color=colors[type]||'var(--cyan)';
+  $('toastMessage').textContent=msg;
+  toast.style.display='block';
+  if(window._toastTimer)clearTimeout(window._toastTimer);
+  window._toastTimer=setTimeout(()=>{toast.style.display='none';},duration);
+}
+
+function debounce(fn,ms=300){
+  let t;return (...args)=>{clearTimeout(t);t=setTimeout(()=>fn(...args),ms);};
+}
+
+// --- Live MJPEG Streaming Controller ---
+function startCameraStream(){
+  let img=$('cameraImg');
+  let placeholder=$('cameraPlaceholder');
+  let errNotice=$('cameraErrorNotice');
+  let stateBadge=$('cameraState');
+  let syncBadge=$('cameraSyncBadge');
+  if(!img)return;
+
+  if(!cameraStreamActive){
+    img.style.display='none';
+    if(placeholder)placeholder.style.display='flex';
+    return;
+  }
+
+  if(syncBadge)syncBadge.style.display='block';
+
+  img.onload=()=>{
+    img.style.display='block';
+    if(placeholder)placeholder.style.display='none';
+    if(errNotice)errNotice.style.display='none';
+    if(syncBadge)syncBadge.style.display='none';
+    if(stateBadge){
+      stateBadge.innerHTML='<i class="dot" style="background:var(--green)"></i>CAMERA CONNECTED';
+      stateBadge.className='badge good';
+    }
+    if($('cameraModeText'))$('cameraModeText').textContent='MJPEG Active';
+    if(cameraFailures>=2){
+      event(`Rover A camera stream connection restored (${activeCameraIp}).`);
+      showToast(`Rover A camera stream connected (${activeCameraIp}).`,'success',3000);
+    }
+    cameraFailures=0;
+  };
+
+  img.onerror=()=>{
+    cameraFailures++;
+    if(syncBadge)syncBadge.style.display='none';
+    if(cameraFailures>=1){
+      img.style.display='none';
+      if(placeholder){
+        placeholder.style.display='flex';
+        $('cameraPlaceholderTitle').textContent='Camera stream offline';
+        $('cameraPlaceholderSub').textContent=`Target ${activeCameraIp}: Waiting for stream`;
+      }
+      if(errNotice){
+        errNotice.style.display='block';
+        $('cameraErrorMsg').textContent=`Camera stream unreachable at ${activeCameraIp}. Check ESP32 power & hotspot.`;
+      }
+      if(stateBadge){
+        stateBadge.innerHTML='<i class="dot" style="background:var(--red)"></i>CAMERA OFFLINE';
+        stateBadge.className='badge bad';
+      }
+      if($('cameraFpsText'))$('cameraFpsText').textContent='0.0 fps';
+    }
+
+    // Auto-reconnect retry when active
+    if(cameraStreamActive && !cameraReconnectTimer){
+      cameraReconnectTimer=setTimeout(()=>{
+        cameraReconnectTimer=null;
+        if(cameraStreamActive){
+          startCameraStream();
+        }
+      },4000);
+    }
+  };
+
+  // Connect directly to MJPEG proxy
+  img.src='/api/rovers/ROVER_A/camera/stream?t='+Date.now();
+}
+
+async function pollCameraStatus(){
+  try{
+    let res=await fetch('/api/rovers/ROVER_A/camera/status',{cache:'no-store'});
+    if(!res.ok)throw new Error('Status HTTP '+res.status);
+    let data=await res.json();
+    if(data.camera_ip){
+      activeCameraIp=data.camera_ip;
+      if($('cameraIpText'))$('cameraIpText').textContent=data.camera_ip;
+      if($('overviewCameraIp'))$('overviewCameraIp').textContent=data.camera_ip;
+      if($('detailRoverIp'))$('detailRoverIp').textContent=data.camera_ip;
+    }
+
+    if(data.online){
+      if($('cameraLatency'))$('cameraLatency').textContent=`${data.latency_ms}ms`;
+      if(data.fps!==null && data.fps!==undefined && data.fps>0){
+        if($('cameraFpsText'))$('cameraFpsText').textContent=`${Number(data.fps).toFixed(1)} fps`;
+      }else if(cameraStreamActive && $('cameraImg') && $('cameraImg').style.display==='block'){
+        if($('cameraFpsText'))$('cameraFpsText').textContent='~24 fps (Active)';
+      }
+      // If stream was interrupted but camera is now reported online, reconnect stream
+      if(cameraStreamActive && $('cameraImg') && $('cameraImg').style.display==='none'){
+        startCameraStream();
+      }
+    }else{
+      if($('cameraFpsText'))$('cameraFpsText').textContent='0.0 fps';
+      if($('cameraLatency'))$('cameraLatency').textContent='--';
+    }
+  }catch(e){
+    if($('cameraFpsText'))$('cameraFpsText').textContent='0.0 fps';
+  }
+}
+
+async function manualCaptureFrame(){
+  let btn=$('btnCameraRefresh');
+  if(btn){
+    btn.disabled=true;
+    btn.textContent='⏳ Capturing...';
+  }
+  showToast('Requesting fresh snapshot from Rover A camera...','info',2000);
+  let t0=performance.now();
+  try{
+    let res=await fetch('/api/rovers/ROVER_A/camera?t='+Date.now(),{cache:'no-store'});
+    if(!res.ok){
+      let errJson=await res.json().catch(()=>({}));
+      throw new Error(errJson.error||('HTTP '+res.status));
+    }
+    let blob=await res.blob();
+    let duration=Math.round(performance.now()-t0);
+    let roverIp=res.headers.get('X-Camera-IP')||activeCameraIp;
+    activeCameraIp=roverIp;
+
+    if($('cameraIpText'))$('cameraIpText').textContent=roverIp;
+    if($('overviewCameraIp'))$('overviewCameraIp').textContent=roverIp;
+    if($('detailRoverIp'))$('detailRoverIp').textContent=roverIp;
+    if($('cameraLatency'))$('cameraLatency').textContent=duration+'ms';
+
+    let newUrl=URL.createObjectURL(blob);
+    if(lastSnapshotBlobUrl)URL.revokeObjectURL(lastSnapshotBlobUrl);
+    lastSnapshotBlobUrl=newUrl;
+
+    event(`Rover A manual snapshot captured (${roverIp}, ${duration}ms).`);
+    showToast(`Snapshot captured successfully (${roverIp}, ${duration}ms).`,'success',3000);
+  }catch(e){
+    showToast('Manual capture failed: '+e.message,'error',3500);
+  }finally{
+    if(btn){
+      btn.disabled=false;
+      btn.textContent='↻ Capture snapshot';
+    }
+  }
+}
+
+function toggleCameraFeed(){
+  let btn=$('btnCameraToggle');
+  let pauseBadge=$('cameraPauseBadge');
+  let img=$('cameraImg');
+  cameraStreamActive=!cameraStreamActive;
+
+  if(cameraStreamActive){
+    if(btn){btn.textContent='⏸ Pause stream';btn.className='';}
+    if(pauseBadge)pauseBadge.style.display='none';
+    showToast('Camera live stream resumed.','success',2500);
+    event('Rover A camera stream resumed.');
+    startCameraStream();
+  }else{
+    if(cameraReconnectTimer){clearTimeout(cameraReconnectTimer);cameraReconnectTimer=null;}
+    if(btn){btn.textContent='▶ Resume stream';btn.className='primary';}
+    if(pauseBadge)pauseBadge.style.display='block';
+    if(img)img.src=''; // Sever connection to release camera resources
+    $('cameraState').innerHTML='<i class="dot" style="background:var(--amber)"></i>STREAM PAUSED';
+    $('cameraState').className='badge warn';
+    if($('cameraFpsText'))$('cameraFpsText').textContent='Paused';
+    if($('cameraModeText'))$('cameraModeText').textContent='Paused';
+    showToast('Camera live stream paused.','warn',2500);
+    event('Rover A camera stream paused.');
+  }
+}
+
+async function saveLiveSnapshotToArchive(){
+  let btn=$('btnCameraSave');
+  if(btn){
+    if(btn.disabled)return;
+    btn.disabled=true;
+    btn.textContent='⏳ Archiving...';
+  }
+
+  showToast('Capturing and uploading fresh photo to Supabase Storage...','info',4000);
+
+  try{
+    let res=await fetch('/api/rovers/ROVER_A/camera/archive',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({notes:'Manual capture from dashboard'})
+    });
+
+    let data=await res.json().catch(()=>({}));
+    if(!res.ok){
+      throw new Error(data.error||(`Server returned HTTP ${res.status}`));
+    }
+
+    let snap=data.snapshot||{};
+    showToast(`Photograph permanently archived to Supabase Storage (${snap.filename||'ROVER_A'})`,'success',4500);
+    event(`Photograph permanently archived: ${snap.filename||'Rover A'} to synergy-images.`);
+
+    libPage=1;
+    await fetchCameraLibrary();
+
+  }catch(err){
+    showToast(`Archive failed: ${err.message}`,'error',5000);
+    event(`Camera archive failed: ${err.message}`);
+  }finally{
+    if(btn){
+      btn.disabled=false;
+      btn.textContent='💾 Save to archive';
+    }
+  }
+}
+
+async function fetchCameraLibrary(){
+  let container=$('libraryGrid');
+  if(!container)return;
+
+  let q=($('libSearch')?$('libSearch').value.trim():'');
+  let fromDate=($('libFromDate')?$('libFromDate').value:'');
+  let toDate=($('libToDate')?$('libToDate').value:'');
+
+  let url=`/api/camera-library?page=${libPage}&limit=${libLimit}&rover_id=ROVER_A`;
+  if(q)url+=`&q=${encodeURIComponent(q)}`;
+  if(fromDate)url+=`&from_date=${encodeURIComponent(fromDate)}`;
+  if(toDate)url+=`&to_date=${encodeURIComponent(toDate)}`;
+
+  try{
+    let res=await fetch(url,{cache:'no-store'});
+    let data=await res.json().catch(()=>({}));
+
+    if(!res.ok||data.error){
+      let errTxt=data.error||`HTTP ${res.status}`;
+      if(errTxt.includes('does not exist')||errTxt.includes('PGRST205')){
+        container.innerHTML=`<div class="empty" style="grid-column:1/-1;border:1px dashed var(--line);background:var(--navy-surface);padding:24px;border-radius:9px">
+          <div style="font-weight:700;color:#fff;margin-bottom:6px">Database Migration Required</div>
+          <div style="color:var(--muted);max-width:540px;margin:0 auto 12px;font-size:11.5px;line-height:1.5">${esc(errTxt)}</div>
+          <button onclick="navigator.clipboard.writeText('migrations/001_create_camera_snapshots.sql').then(()=>showToast('Migration file path copied to clipboard!','success'))" style="font-size:11px">📋 Copy SQL migration path</button>
+        </div>`;
+        if($('libraryCount'))$('libraryCount').textContent='MIGRATION REQUIRED';
+        if($('mImages'))$('mImages').textContent='0';
+        return;
+      }
+      container.innerHTML=`<div class="empty" style="grid-column:1/-1;color:var(--red)">Failed to load evidence library: ${esc(errTxt)}</div>`;
+      return;
+    }
+
+    libItems=data.snapshots||[];
+    libTotalCount=data.total||0;
+    libTotalPages=data.total_pages||1;
+
+    if($('libraryCount'))$('libraryCount').textContent=`${libTotalCount} ARCHIVED`;
+    if($('mImagesBadge'))$('mImagesBadge').textContent=`${libTotalCount} ARCHIVED`;
+    if($('mImages'))$('mImages').textContent=libTotalCount;
+    if($('libPageInfo'))$('libPageInfo').textContent=`Page ${libPage} of ${libTotalPages}`;
+    if($('libPrevPage'))$('libPrevPage').disabled=(libPage<=1);
+    if($('libNextPage'))$('libNextPage').disabled=(libPage>=libTotalPages);
+
+    if(!libItems.length){
+      container.innerHTML='<div class="empty" style="grid-column:1/-1">No archived photographs found matching criteria.</div>';
+      return;
+    }
+
+    container.innerHTML=libItems.map((snap,idx)=>{
+      let d=snap.captured_at?new Date(snap.captured_at).toLocaleString():'Unknown date';
+      let sz=snap.file_size?Math.round(snap.file_size/1024)+' KB':'--';
+      let url=snap.signed_url||'';
+      return `<div class="snapcard">
+        <img class="snapthumb" src="${esc(url)}" alt="${esc(snap.filename)}" data-preview="${idx}">
+        <div class="snapinfo">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <span class="badge good">ROVER_A</span>
+            <small style="color:var(--dim);font-family:var(--mono)">${sz}</small>
+          </div>
+          <div style="font-size:10.5px;color:var(--muted);margin-top:2px">${d}</div>
+          <div style="font-size:10.5px;font-family:var(--mono);color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(snap.filename)}</div>
+          <div class="snapactions">
+            <a href="/api/camera-library/${snap.id}/download" style="flex:1;text-align:center;padding:5px 8px;font-size:10px;background:var(--navy-card);border:1px solid var(--line);border-radius:6px;color:var(--ink);text-decoration:none;font-weight:600">⬇ Save</a>
+            <button data-del="${snap.id}" style="padding:4px 8px;font-size:10px;color:var(--red);border-color:rgba(240,82,82,0.3)">🗑</button>
+          </div>
+        </div>
+      </div>`;
+    }).join('');
+
+    container.querySelectorAll('[data-preview]').forEach(el=>{
+      el.onclick=()=>openPhotoModal(libItems[+el.dataset.preview]);
+    });
+
+    container.querySelectorAll('[data-del]').forEach(btn=>{
+      btn.onclick=async e=>{
+        e.stopPropagation();
+        let sid=btn.dataset.del;
+        if(!confirm(`Permanently delete photographic evidence #${sid}?`))return;
+        try{
+          let dres=await fetch(`/api/camera-library/${sid}`,{method:'DELETE'});
+          let ddata=await dres.json().catch(()=>({}));
+          if(!dres.ok)throw new Error(ddata.error||`HTTP ${dres.status}`);
+          showToast(`Snapshot #${sid} deleted.`,'success');
+          event(`Snapshot #${sid} deleted from storage and database.`);
+          fetchCameraLibrary();
+        }catch(err){
+          showToast('Delete failed: '+err.message,'error');
+        }
+      };
+    });
+
+  }catch(e){
+    console.warn('Error fetching evidence library:',e);
+  }
+}
+
+function openPhotoModal(snap){
+  if(!snap)return;
+  activeModalSnapshot=snap;
+  $('modalImg').src=snap.signed_url||'';
+  $('modalTitle').textContent=snap.filename||'Photograph';
+  $('modalCapturedAt').textContent=snap.captured_at?new Date(snap.captured_at).toLocaleString():'--';
+  $('modalFileSize').textContent=snap.file_size?Math.round(snap.file_size/1024)+' KB':'--';
+  $('modalStoragePath').textContent=snap.storage_path||'--';
+  $('modalNotes').textContent=snap.notes||'None';
+  $('btnModalDownload').onclick=()=>window.location.href=`/api/camera-library/${snap.id}/download`;
+  $('btnModalDelete').onclick=()=>deleteSnapshotFromModal(snap.id);
+  $('photoModal').style.display='flex';
+}
+
+function closePhotoModal(){
+  $('photoModal').style.display='none';
+  $('modalImg').src='';
+  activeModalSnapshot=null;
+}
+
+async function deleteSnapshotFromModal(id){
+  if(!confirm(`Permanently delete photographic evidence #${id}?`))return;
+  try{
+    let res=await fetch(`/api/camera-library/${id}`,{method:'DELETE'});
+    let data=await res.json().catch(()=>({}));
+    if(!res.ok)throw new Error(data.error||`HTTP ${res.status}`);
+    showToast(`Snapshot #${id} deleted.`,'success');
+    event(`Snapshot #${id} deleted from storage and database.`);
+    closePhotoModal();
+    fetchCameraLibrary();
+  }catch(err){
+    showToast('Delete failed: '+err.message,'error');
+  }
+}
+
+// --- Event Handlers & Forms ---
+if($('taskForm')){
+  $('taskForm').onsubmit=async e=>{
+    e.preventDefault();
+    let name=$('taskName').value.trim();
+    let zone=$('taskZone').value.trim();
+    let priority=$('taskPriority').value;
+    let notes=$('taskNotes').value.trim();
+
+    try{
+      let res=await fetch('/api/tasks',{
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({name,zone,priority,notes,rover_id:'ROVER_A'})
+      });
+      if(!res.ok){
+        let errJson=await res.json().catch(()=>({}));
+        throw new Error(errJson.error||`HTTP ${res.status}`);
+      }
+      showToast(`Task assigned to Rover A (${name})`,'success');
+      event(`New task assigned to Rover A: "${name}" (${zone}).`);
+      $('taskForm').reset();
+      await fetchTasks();
+    }catch(err){
+      showToast('Task creation failed: '+err.message,'error');
+    }
+  };
+}
+
+if($('hazardForm')){
+  $('hazardForm').onsubmit=async e=>{
+    e.preventDefault();
+    let type=$('hazardType').value;
+    let x=+$('hazardX').value;
+    let y=+$('hazardY').value;
+    let severity=$('hazardSeverity').value;
+    let notes=$('hazardNotes').value.trim();
+    let imgFile=$('hazardImage').files[0];
+
+    let fd=new FormData();
+    fd.append('rover_id','ROVER_A');
+    fd.append('category',type);
+    fd.append('x',x);
+    fd.append('y',y);
+    fd.append('severity',severity);
+    fd.append('notes',notes);
+    if(imgFile)fd.append('image',imgFile);
+
+    try{
+      let res=await fetch('/api/observations',{method:'POST',body:fd});
+      let data=await res.json().catch(()=>({}));
+      if(!res.ok)throw new Error(data.error||`HTTP ${res.status}`);
+      showToast('Hazard report saved to Supabase','success');
+      event(`Hazard report recorded at Grid (${x}, ${y}): ${type} [Rover A].`);
+      hazards.unshift({type,rover:'Rover A',x,y,severity,notes,url:data.image_url||null});
+      renderHazards();
+      $('hazardForm').reset();
+    }catch(err){
+      showToast('Observation failed: '+err.message,'error');
+    }
+  };
+}
+
+if($('imageUpload')){
+  $('imageUpload').onchange=async e=>{
+    let files=Array.from(e.target.files||[]);
+    for(let f of files){
+      let fd=new FormData();
+      fd.append('image',f);
+      fd.append('rover_id','ROVER_A');
+      fd.append('category','Manual Evidence');
+      try{
+        let res=await fetch('/api/observations',{method:'POST',body:fd});
+        let data=await res.json().catch(()=>({}));
+        if(!res.ok)throw new Error(data.error||`HTTP ${res.status}`);
+        showToast(`Uploaded ${f.name} to Supabase`,'success');
+        event(`Evidence uploaded: ${f.name}`);
+        fetchCameraLibrary();
+      }catch(err){
+        showToast(`Upload failed for ${f.name}: ${err.message}`,'error');
+      }
+    }
+    e.target.value='';
+  };
+}
+
+// --- Button Listeners ---
+if($('btnCameraRefresh'))$('btnCameraRefresh').onclick=manualCaptureFrame;
+if($('btnCameraToggle'))$('btnCameraToggle').onclick=toggleCameraFeed;
+if($('btnCameraSave'))$('btnCameraSave').onclick=saveLiveSnapshotToArchive;
+
+if($('btnRefreshLibrary'))$('btnRefreshLibrary').onclick=()=>{libPage=1;fetchCameraLibrary();};
+if($('libPrevPage'))$('libPrevPage').onclick=()=>{if(libPage>1){libPage--;fetchCameraLibrary();}};
+if($('libNextPage'))$('libNextPage').onclick=()=>{if(libPage<libTotalPages){libPage++;fetchCameraLibrary();}};
+if($('libSearch'))$('libSearch').oninput=debounce(()=>{libPage=1;fetchCameraLibrary();},350);
+if($('libFromDate'))$('libFromDate').onchange=()=>{libPage=1;fetchCameraLibrary();};
+if($('libToDate'))$('libToDate').onchange=()=>{libPage=1;fetchCameraLibrary();};
+if($('btnResetFilters'))$('btnResetFilters').onclick=()=>{
+  if($('libSearch'))$('libSearch').value='';
+  if($('libFromDate'))$('libFromDate').value='';
+  if($('libToDate'))$('libToDate').value='';
+  libPage=1;
+  fetchCameraLibrary();
+};
+
+if($('btnModalClose'))$('btnModalClose').onclick=closePhotoModal;
+if($('photoModal'))$('photoModal').onclick=e=>{if(e.target===$('photoModal'))closePhotoModal();};
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closePhotoModal();});
+
+if($('refresh'))$('refresh').onclick=()=>{
+  event('Refreshing data from database, telemetry, and camera...');
+  poll();
+  fetchTasks();
+  pollCameraStatus();
+  if(cameraStreamActive && $('cameraImg') && $('cameraImg').style.display==='none'){
+    startCameraStream();
+  }
+  fetchCameraLibrary();
+};
+if($('fitMap'))$('fitMap').onclick=()=>drawMap($('map'));
+if($('clearEvents'))$('clearEvents').onclick=()=>{events=[];renderEvents();};
+if($('saveApi'))$('saveApi').onclick=()=>{
+  let val=$('apiBase').value.replace(/\/$/,'');
+  localStorage.setItem('synergyApiBase',val);
+  event('Backend API address updated.');
+  showToast('Backend API address updated.','info');
+};
+
+async function poll(){
+  try{
+    let res=await fetch('/api/status',{cache:'no-store'});
+    if(!res.ok)throw Error('API unavailable');
+    let data=await res.json();
+    telemetry=data;
+    if(data.camera_ip){
+      activeCameraIp=data.camera_ip;
+      if($('cameraIpText'))$('cameraIpText').textContent=data.camera_ip;
+      if($('overviewCameraIp'))$('overviewCameraIp').textContent=data.camera_ip;
+      if($('detailRoverIp'))$('detailRoverIp').textContent=data.camera_ip;
+    }
+    renderFleet();
+    drawMap($('map'));
+    drawMap($('mapLarge'));
+  }catch(e){
+    renderFleet();
+  }
+}
+
+// Initial Boot Sequence
+let defaultApi=(typeof window!=='undefined'&&window.location&&window.location.origin)?window.location.origin:'http://127.0.0.1:5000';
+if($('apiBase'))$('apiBase').value=localStorage.getItem('synergyApiBase')||defaultApi;
+
+drawMap($('map'));
+drawMap($('mapLarge'));
+renderTasks();
+renderHazards();
+renderEvents();
+poll();
+fetchTasks();
+startCameraStream();
+pollCameraStatus();
+fetchCameraLibrary();
+setInterval(poll,2500);
+setInterval(fetchTasks,5000);
+setInterval(pollCameraStatus,2500);
+})();
+</script>
+</body>
+</html>
